@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   isAuthenticated: false,
@@ -9,8 +9,32 @@ const initialState = {
   error: null,
 };
 
+// Helper function to save auth to localStorage
+const saveAuthToLocalStorage = (auth) => {
+  localStorage.setItem(
+    "auth",
+    JSON.stringify({
+      isAuthenticated: auth.isAuthenticated,
+      user: auth.user,
+      role: auth.role,
+      token: auth.token,
+    }),
+  );
+};
+
+// Helper function to get auth from localStorage
+const getAuthFromLocalStorage = () => {
+  try {
+    const auth = localStorage.getItem("auth");
+    return auth ? JSON.parse(auth) : null;
+  } catch (error) {
+    console.error("Failed to parse auth from localStorage:", error);
+    return null;
+  }
+};
+
 const authSlice = createSlice({
-  name: 'auth',
+  name: "auth",
   initialState,
   reducers: {
     loginStart: (state) => {
@@ -24,6 +48,7 @@ const authSlice = createSlice({
       state.token = action.payload.token;
       state.loading = false;
       state.error = null;
+      saveAuthToLocalStorage(state);
     },
     loginFailure: (state, action) => {
       state.loading = false;
@@ -36,10 +61,22 @@ const authSlice = createSlice({
       state.token = null;
       state.loading = false;
       state.error = null;
+      localStorage.removeItem("auth");
+    },
+    restoreAuth: (state, action) => {
+      const savedAuth = action.payload;
+      if (savedAuth) {
+        state.isAuthenticated = savedAuth.isAuthenticated;
+        state.user = savedAuth.user;
+        state.role = savedAuth.role;
+        state.token = savedAuth.token;
+      }
     },
   },
 });
 
-export const { loginStart, loginSuccess, loginFailure, logout } = authSlice.actions;
+export const { loginStart, loginSuccess, loginFailure, logout, restoreAuth } =
+  authSlice.actions;
+export { getAuthFromLocalStorage };
 
 export default authSlice.reducer;
